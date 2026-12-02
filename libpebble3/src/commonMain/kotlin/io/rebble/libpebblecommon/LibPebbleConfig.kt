@@ -162,6 +162,12 @@ internal fun BleConfig.asFlow(): BleConfigFlow = BleConfigFlow(MutableStateFlow(
 @Serializable
 public data class NotificationConfig(
     val dumpNotificationContent: Boolean = true,
+    /**
+     * Drop notifications that carry a progress bar (downloads, uploads, file copies). Each
+     * progress tick posts a new notification with different text, so they are not duplicates,
+     * yet nobody wants them on the wrist; the final "done" notification has no bar and still arrives.
+     */
+    val skipProgressNotifications: Boolean = true,
     val obfuscateContent: Boolean = true,
     val sendLocalOnlyNotifications: Boolean = false,
     val storeNotifiationsForDays: Int = 7,

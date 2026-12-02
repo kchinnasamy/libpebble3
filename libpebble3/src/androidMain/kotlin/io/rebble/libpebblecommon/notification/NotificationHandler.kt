@@ -142,6 +142,13 @@ internal class NotificationHandler(
             }
             return null
         }
+        // Progress bars (downloads etc.) re-post on every tick; skip them unless configured otherwise.
+        if (notificationConfig.value.skipProgressNotifications && sbn.notification.hasProgressBar()) {
+            verboseLog {
+                "Ignoring progress notification from ${sbn.packageName.obfuscate(privateLogger)}"
+            }
+            return null
+        }
         // Group summaries are usually redundant, but some apps only post a summary. Park the
         // summary, then send it only if the group still has no non-summary notifications (children
         // may be posted after the summary, so this can't be checked at arrival time).
@@ -550,6 +557,10 @@ internal fun summaryStillNeeded(
     // Check for non-summary notifications in same group
     return active.none { it.groupKey == summaryGroupKey && !it.isGroupSummary }
 }
+
+internal fun Notification.hasProgressBar(): Boolean =
+    extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0) > 0 ||
+        extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)
 
 internal fun Notification.isGroupSummary(): Boolean = (flags and Notification.FLAG_GROUP_SUMMARY) != 0
 internal fun Notification.isLocalOnly(): Boolean = (flags and Notification.FLAG_LOCAL_ONLY) != 0
