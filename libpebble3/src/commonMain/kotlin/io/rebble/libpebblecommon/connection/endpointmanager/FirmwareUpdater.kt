@@ -96,6 +96,8 @@ public interface FirmwareUpdater : ConnectedPebble.FirmwareUpdate {
         public data class WaitingToStart internal constructor(
             override val update: FirmwareUpdateCheckResult.FoundUpdate,
             override val trigger: FirmwareUpdateTrigger,
+            /** Fraction of the firmware file downloaded so far; null until the size is known. */
+            val downloadProgress: StateFlow<Float?> = MutableStateFlow(null),
         ) : Active()
         public data class InProgress internal constructor(
             override val update: FirmwareUpdateCheckResult.FoundUpdate,
@@ -242,7 +244,7 @@ internal class RealFirmwareUpdater(
     private fun continueInPrf(install: FirmwareInstall) {
         connectionCoroutineScope.launch {
             val fwupProps = props ?: return@launch
-            if (!tryStartUpdateMutex(install.update, install.trigger)) return@launch
+            tryStartUpdateMutex(install.update, install.trigger) ?: return@launch
             val route = routeFor(PbzFirmware(install.path), fwupProps)
             if (route !is InstallRoute.Direct) {
                 _firmwareUpdateState.value = FirmwareUpdateStatus.NotInProgress.ErrorStarting(
@@ -412,17 +414,19 @@ internal class RealFirmwareUpdater(
         resourcesCookie?.let { putBytesSession.sendInstall(it) }
     }
 
+    /** The download progress flow to feed while in [FirmwareUpdateStatus.WaitingToStart], or null if an update is already running. */
     private suspend fun tryStartUpdateMutex(
         update: FirmwareUpdateCheckResult.FoundUpdate,
         trigger: FirmwareUpdateTrigger,
-    ): Boolean {
+    ): MutableStateFlow<Float?>? {
         startMutex.withLock {
             if (_firmwareUpdateState.value !is FirmwareUpdateStatus.NotInProgress) {
                 logger.w { "Firmware update already in progress!" }
-                return false
+                return null
             }
-            _firmwareUpdateState.value = FirmwareUpdateStatus.WaitingToStart(update, trigger)
-            return true
+            val downloadProgress = MutableStateFlow<Float?>(null)
+            _firmwareUpdateState.value = FirmwareUpdateStatus.WaitingToStart(update, trigger, downloadProgress)
+            return downloadProgress
         }
     }
 
@@ -447,9 +451,7 @@ internal class RealFirmwareUpdater(
                 installsDirectly = route is InstallRoute.Direct,
             )
             logger.d { "sideloadFirmware path: $path" }
-            if (!tryStartUpdateMutex(update, trigger)) {
-                return@launch
-            }
+            tryStartUpdateMutex(update, trigger) ?: return@launch
             install(route, FirmwareInstall(update, path, trigger), fwupProps)
         }
     }
@@ -469,11 +471,9 @@ internal class RealFirmwareUpdater(
             if (fwupProps == null) {
                 throw FirmwareUpdateException.SafetyCheckFailed("FirmwareUpdater not initialized")
             }
-            if (!tryStartUpdateMutex(update, trigger)) {
-                return@launch
-            }
+            val downloadProgress = tryStartUpdateMutex(update, trigger) ?: return@launch
             val path = reusableDownloadedPbz(update) ?: run {
-                val path = firmwareDownloader.downloadFirmware(update.url, "pbz")
+                val path = firmwareDownloader.downloadFirmware(update.url, "pbz") { downloadProgress.value = it }
                 if (path == null) {
                     _firmwareUpdateState.value = FirmwareUpdateStatus.NotInProgress.ErrorStarting(
                         FirmwareUpdateErrorStarting.ErrorDownloading, trigger)

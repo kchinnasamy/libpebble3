@@ -181,6 +181,7 @@ import io.rebble.libpebblecommon.timeline.TimelineApi
 import io.rebble.libpebblecommon.util.PrivateLogger
 import io.rebble.libpebblecommon.voice.TranscriptionProvider
 import io.rebble.libpebblecommon.weather.WeatherManager
+import io.rebble.libpebblecommon.locker.getLockerPBWCacheDirectory
 import io.rebble.libpebblecommon.web.FirmwareDownloader
 import io.rebble.libpebblecommon.web.FirmwareUpdateManager
 import io.rebble.libpebblecommon.web.RealFirmwareUpdateManager
@@ -526,7 +527,7 @@ internal fun initKoin(
                 }
                 single { JsPluginFactory(get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), get(), pluginOAuthApi) }
                 singleOf(::LockerPluginLoader)
-                singleOf(::FirmwareDownloader)
+                single { FirmwareDownloader(get(), getLockerPBWCacheDirectory(get())) }
                 singleOf(::PendingFirmwareInstalls)
                 singleOf(::LastFirmwareUpdateStates)
                 singleOf(::JsTokenUtil)
