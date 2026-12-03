@@ -6,6 +6,8 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.writeFully
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
@@ -20,6 +22,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 class FirmwareDownloaderTest {
     /** The downloader's timeout must run on real time, else the test scheduler skips straight to it. */
@@ -62,5 +67,20 @@ class FirmwareDownloaderTest {
     fun httpFailureGivesNull() = runRealTime {
         val d = FirmwareDownloader(HttpClient(MockEngine { respond("nope", HttpStatusCode.NotFound) }), dir)
         assertNull(d.downloadFirmware("https://example.org/missing.pbz", "pbz"))
+    }
+
+    @Test
+    fun stalledBodyGivesUpAfterTheIdleTimeout() = runRealTime {
+        val stalled = ByteChannel(autoFlush = true)
+        stalled.writeFully(body, 0, 1000) // some data arrives, then nothing
+        val d = FirmwareDownloader(
+            HttpClient(MockEngine { respond(stalled, HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, body.size.toString())) }),
+            dir,
+            idleTimeout = 300.milliseconds,
+        )
+        val started = TimeSource.Monotonic.markNow()
+        assertNull(d.downloadFirmware("https://example.org/stall.pbz", "pbz"))
+        assertTrue(started.elapsedNow() < 10.seconds, "gave up on the idle timeout, not much later")
+        assertTrue(!SystemFileSystem.exists(Path(dir, "download.pbz")), "partial file removed")
     }
 }
