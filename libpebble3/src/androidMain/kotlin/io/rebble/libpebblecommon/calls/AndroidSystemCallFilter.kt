@@ -13,7 +13,11 @@ internal class AndroidSystemCallFilter(context: Context) : SystemCallFilter {
 
     override suspend fun allowsCall(number: String): Boolean = withContext(Dispatchers.IO) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            // matchesCallFilter can say no with DND off (seen for VoIP handles that are not phone
+            // numbers), so only consult it while DND actually filters something.
+            if (notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL) {
+                true
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 notificationManager.matchesCallFilter(Uri.fromParts("tel", number, null))
             } else {
                 notificationManager.currentInterruptionFilter == NotificationManager.INTERRUPTION_FILTER_ALL
