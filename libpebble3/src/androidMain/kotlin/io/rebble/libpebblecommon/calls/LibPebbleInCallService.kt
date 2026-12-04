@@ -53,6 +53,7 @@ internal class LibPebbleInCallService : InCallService(), LibPebbleKoinComponent 
     private val libPebble: LibPebble by inject()
     private val notificationConfig: NotificationConfigFlow by inject()
     private val strings: LibPebbleStringsFlow by inject()
+    private val callDetector: NotificationCallDetector by inject()
     @Volatile
     private var speakerOnActiveCall: Call? = null
 
@@ -146,15 +147,37 @@ internal class LibPebbleInCallService : InCallService(), LibPebbleKoinComponent 
         return this.details.handle?.schemeSpecificPart ?: strings.value.callUnknownNumber
     }
 
+    private fun Call.isSelfManaged(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && details.hasProperty(Call.Details.PROPERTY_SELF_MANAGED)
+
+    /** False when there was no such action or it could not be sent, so the caller can fall back. */
+    private fun sendNotificationAction(action: android.app.Notification.Action?, what: String): Boolean {
+        if (action == null) return false
+        return try {
+            action.actionIntent.send()
+            logger.d { "App call: $what via the app's notification action" }
+            true
+        } catch (e: Exception) {
+            logger.w(e) { "App call: $what notification action failed" }
+            false
+        }
+    }
+
     private fun createLibPebbleCall(call: Call, cookie: UInt): io.rebble.libpebblecommon.calls.Call? =
         when (call.state) {
             Call.STATE_RINGING -> io.rebble.libpebblecommon.calls.Call.RingingCall(
                 contactName = call.resolveContactName(),
                 contactNumber = call.resolveContactNumber(),
-                onCallEnd = { call.disconnect() },
+                onCallEnd = {
+                    // App calls (WhatsApp, Signal) act on their own notification buttons; asking
+                    // Telecom to disconnect them only ends Telecom's copy of the call.
+                    if (!call.isSelfManaged() || !sendNotificationAction(callDetector.declineAction, "decline")) call.disconnect()
+                },
                 onCallAnswer = {
                     if (notificationConfig.value.answerCallsFromWatchOnSpeaker) speakerOnActiveCall = call
-                    call.answer(VideoProfile.STATE_AUDIO_ONLY)
+                    if (!call.isSelfManaged() || !sendNotificationAction(callDetector.answerAction, "answer")) {
+                        call.answer(VideoProfile.STATE_AUDIO_ONLY)
+                    }
                 },
                 cookie = cookie,
             )
