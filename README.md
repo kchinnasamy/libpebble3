@@ -8,14 +8,14 @@ owns.
 ## About this fork
 
 This repository is a fork of **[coredevices/mobileapp](https://github.com/coredevices/mobileapp)**
-(the Core Devices monorepo, where libpebble3 is developed). Its default **`gravel`** branch trims
+(the Core Devices monorepo, where libpebble3 is developed). Its default **`agate`** branch trims
 the monorepo's Gradle build down to just the three library modules —
 `:libpebble3`, `:blobdbgen`, `:blobannotations` — so **only the library is configured and built**;
 the rest of the monorepo (the Core Devices app, iOS app, etc.) stays in the tree but is excluded
 from `settings.gradle.kts`.
 
 It exists to be consumed as a git submodule by
-**[Gravel](https://github.com/kchinnasamy/gravel)**, an account-free, open-source Pebble
+**[Agate](https://github.com/kchinnasamy/agate)**, an account-free, open-source Pebble
 companion app. No library code is modified here — this fork only trims the build.
 
 ## Using it
@@ -38,7 +38,7 @@ dependencies {
 }
 ```
 
-See Gravel's `settings.gradle.kts` for a complete working example.
+See Agate's `settings.gradle.kts` for a complete working example.
 
 ### Android notes
 
@@ -55,9 +55,9 @@ See Gravel's `settings.gradle.kts` for a complete working example.
 ```bash
 git remote add upstream https://github.com/coredevices/mobileapp.git   # one-time
 git fetch upstream
-git checkout gravel
+git checkout agate
 git rebase upstream/master        # replays the build-trim commit onto the latest libpebble3
-git push --force-with-lease origin gravel
+git push --force-with-lease origin agate
 ```
 
 Then, in the consuming app, `git submodule update --remote` and commit the new pointer.

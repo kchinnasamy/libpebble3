@@ -31,17 +31,17 @@ rootProject.name = "libpebbleroot"
 include(":libpebble3")
 include(":blobdbgen")
 include(":blobannotations")
-// include(":toolschemagen")  // trimmed: Gravel only builds libpebble3
-// include(":toolschemaannotations")  // trimmed: Gravel only builds libpebble3
-// include(":composeApp")  // trimmed: Gravel only builds libpebble3
-// include(":androidApp")  // trimmed: Gravel only builds libpebble3
-// include(":pebble")  // trimmed: Gravel only builds libpebble3
-// include(":util")  // trimmed: Gravel only builds libpebble3
-// include(":mcp")  // trimmed: Gravel only builds libpebble3
-// include(":index-ai")  // trimmed: Gravel only builds libpebble3
-// include(":resampler")  // trimmed: Gravel only builds libpebble3
-// include(":cactus")  // trimmed: Gravel only builds libpebble3
-// include(":cactus-native")  // trimmed: Gravel only builds libpebble3
-// include(":libindex")  // trimmed: Gravel only builds libpebble3
-// include(":experimental")  // trimmed: Gravel only builds libpebble3
-// include(":krisp-stubs")  // trimmed: Gravel only builds libpebble3
+// include(":toolschemagen")  // trimmed: Agate only builds libpebble3
+// include(":toolschemaannotations")  // trimmed: Agate only builds libpebble3
+// include(":composeApp")  // trimmed: Agate only builds libpebble3
+// include(":androidApp")  // trimmed: Agate only builds libpebble3
+// include(":pebble")  // trimmed: Agate only builds libpebble3
+// include(":util")  // trimmed: Agate only builds libpebble3
+// include(":mcp")  // trimmed: Agate only builds libpebble3
+// include(":index-ai")  // trimmed: Agate only builds libpebble3
+// include(":resampler")  // trimmed: Agate only builds libpebble3
+// include(":cactus")  // trimmed: Agate only builds libpebble3
+// include(":cactus-native")  // trimmed: Agate only builds libpebble3
+// include(":libindex")  // trimmed: Agate only builds libpebble3
+// include(":experimental")  // trimmed: Agate only builds libpebble3
+// include(":krisp-stubs")  // trimmed: Agate only builds libpebble3
